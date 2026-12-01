@@ -8,14 +8,14 @@ macro_rules! impl_ops {
 
             #[track_caller]
             fn $add(self, rhs: U) -> Self::Output {
-                self.0.$add(rhs)
+                self.data.$add(rhs)
             }
         }
 
         impl<T: $AddAssign<U>, U> $AddAssign<U> for NoCopy<T> {
             #[track_caller]
             fn $add_assign(&mut self, rhs: U) {
-                self.0.$add_assign(rhs);
+                self.data.$add_assign(rhs);
             }
         }
     };
@@ -37,14 +37,14 @@ impl<T: Index<U>, U> Index<U> for NoCopy<T> {
 
     #[track_caller]
     fn index(&self, index: U) -> &Self::Output {
-        self.0.index(index)
+        self.data.index(index)
     }
 }
 
 impl<T: IndexMut<U>, U> IndexMut<U> for NoCopy<T> {
     #[track_caller]
     fn index_mut(&mut self, index: U) -> &mut Self::Output {
-        self.0.index_mut(index)
+        self.data.index_mut(index)
     }
 }
 
@@ -53,7 +53,7 @@ impl<T: Neg> Neg for NoCopy<T> {
 
     #[track_caller]
     fn neg(self) -> Self::Output {
-        self.0.neg()
+        self.data.neg()
     }
 }
 
@@ -62,7 +62,7 @@ impl<T: Not> Not for NoCopy<T> {
 
     #[track_caller]
     fn not(self) -> Self::Output {
-        self.0.not()
+        self.data.not()
     }
 }
 
@@ -72,16 +72,16 @@ impl<T: RangeBounds<R>, R> RangeBounds<R> for NoCopy<T> {
     where R: PartialOrd<U>,
           U: ?Sized + PartialOrd<R>,
     {
-        self.0.contains(item)
+        self.data.contains(item)
     }
 
     #[track_caller]
     fn end_bound(&self) -> Bound<&R> {
-        self.0.end_bound()
+        self.data.end_bound()
     }
 
     #[track_caller]
     fn start_bound(&self) -> Bound<&R> {
-        self.0.start_bound()
+        self.data.start_bound()
     }
 }

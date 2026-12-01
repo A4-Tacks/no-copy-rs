@@ -15,7 +15,7 @@ assert_eq!(value(), 3);
 
 Imagine that it will compile? Actually, it won't
 
-For non move closures, if owned uses a copy types value, it will actually capture the reference
+For non-move closures, if owned uses a copy types value, it will actually capture the reference
 
 Use `NoCopy` to make `n` no longer a copy types, compile passed:
 

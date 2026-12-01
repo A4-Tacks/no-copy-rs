@@ -12,12 +12,13 @@ mod ops_impl;
 #[doc = include_str!("../README.md")]
 #[derive(PartialEq, Eq, PartialOrd, Ord, Hash, Default, Clone)]
 #[repr(transparent)]
-pub struct NoCopy<T: ?Sized>(
-    /// Avoid use `x.0` inside the closure, as the closure can capture fields
-    ///
-    /// Trying `*{x}` or `{x}.0`?
-    pub T
-);
+pub struct NoCopy<T: ?Sized> { data: T }
+
+#[allow(non_snake_case)]
+pub const fn NoCopy<T>(value: T) -> NoCopy<T> {
+    // NOTE: Do not public field, for minimal deref projection
+    NoCopy { data: value }
+}
 
 impl<T: IntoIterator> IntoIterator for NoCopy<T> {
     type Item = T::Item;
@@ -25,7 +26,7 @@ impl<T: IntoIterator> IntoIterator for NoCopy<T> {
 
     #[track_caller]
     fn into_iter(self) -> Self::IntoIter {
-        self.0.into_iter()
+        self.data.into_iter()
     }
 }
 
@@ -37,7 +38,7 @@ impl<T: Copy> NoCopy<T> {
     /// ```
     /// use no_copy::NoCopy;
     ///
-    /// assert_eq!(NoCopy::from_copy(2), NoCopy(2));
+    /// assert_eq!(NoCopy::from_copy(2), 2);
     /// ```
     ///
     /// ```compile_fail
@@ -47,74 +48,75 @@ impl<T: Copy> NoCopy<T> {
     /// let _ = NoCopy::from_copy(non_copy);
     /// ```
     pub const fn from_copy(value: T) -> Self {
-        Self(value)
+        Self { data: value }
     }
 }
 
 impl<T: Copy> NoCopy<T> {
+    #[allow(clippy::needless_pass_by_value)]
     pub const fn into_inner(this: Self) -> T {
-        this.0
+        this.data
     }
 }
 
 impl<T: ?Sized + fmt::Write> fmt::Write for NoCopy<T> {
     #[track_caller]
     fn write_str(&mut self, s: &str) -> fmt::Result {
-        self.0.write_str(s)
+        self.data.write_str(s)
     }
 
     #[track_caller]
     fn write_fmt(&mut self, args: fmt::Arguments<'_>) -> fmt::Result {
-        self.0.write_fmt(args)
+        self.data.write_fmt(args)
     }
 
     #[track_caller]
     fn write_char(&mut self, c: char) -> fmt::Result {
-        self.0.write_char(c)
+        self.data.write_char(c)
     }
 }
 
 impl<T> From<T> for NoCopy<T> {
     #[track_caller]
     fn from(value: T) -> Self {
-        Self(value)
+        Self { data: value }
     }
 }
 impl<T: ?Sized + PartialEq> PartialEq<T> for NoCopy<T> {
     #[track_caller]
     fn eq(&self, other: &T) -> bool {
-        self.0.eq(other)
+        self.data.eq(other)
     }
 
     #[track_caller]
     fn ne(&self, other: &T) -> bool {
-        self.0.ne(other)
+        self.data.ne(other)
     }
 }
 impl<T: ?Sized + PartialOrd> PartialOrd<T> for NoCopy<T> {
     #[track_caller]
     fn partial_cmp(&self, other: &T) -> Option<cmp::Ordering> {
-        self.0.partial_cmp(other)
+        self.data.partial_cmp(other)
     }
 
     #[track_caller]
     fn lt(&self, other: &T) -> bool {
-        self.0.lt(other)
+        self.data.lt(other)
     }
 
     #[track_caller]
     fn le(&self, other: &T) -> bool {
-        self.0.le(other)
+        self.data.le(other)
     }
 
     #[track_caller]
     fn gt(&self, other: &T) -> bool {
-        self.0.gt(other)
+        self.data.gt(other)
     }
 
     #[track_caller]
     fn ge(&self, other: &T) -> bool {
-        self.0.ge(other)
+        self.data.ge(other)
     }
 }
 impl<T: ?Sized> Borrow<T> for NoCopy<T> {
@@ -132,13 +134,13 @@ impl<T: ?Sized> BorrowMut<T> for NoCopy<T> {
 impl<U, T: AsRef<U>> AsRef<U> for NoCopy<T> {
     #[track_caller]
     fn as_ref(&self) -> &U {
-        self.0.as_ref()
+        self.data.as_ref()
     }
 }
 impl<U, T: AsMut<U>> AsMut<U> for NoCopy<T> {
     #[track_caller]
     fn as_mut(&mut self) -> &mut U {
-        self.0.as_mut()
+        self.data.as_mut()
     }
 }
 impl<T: ?Sized> Deref for NoCopy<T> {
@@ -146,13 +148,13 @@ impl<T: ?Sized> Deref for NoCopy<T> {
 
     #[track_caller]
     fn deref(&self) -> &Self::Target {
-        &self.0
+        &self.data
     }
 }
 impl<T: ?Sized> DerefMut for NoCopy<T> {
     #[track_caller]
     fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.0
+        &mut self.data
     }
 }
 impl<H: ?Sized + Hasher> Hasher for NoCopy<H> {
@@ -230,34 +232,26 @@ impl<H: BuildHasher> BuildHasher for NoCopy<H> {
     type Hasher = H::Hasher;
 
     #[track_caller]
-    fn hash_one<T: Hash>(&self, x: T) -> u64
-    where Self: Sized,
-          Self::Hasher: Hasher,
-    {
-        self.0.hash_one(x)
-    }
-
-    #[track_caller]
     fn build_hasher(&self) -> Self::Hasher {
-        self.0.build_hasher()
+        self.data.build_hasher()
     }
 }
 impl<T: Product<A>, A> Product<A> for NoCopy<T> {
     #[track_caller]
     fn product<I: Iterator<Item = A>>(iter: I) -> Self {
-        Self(iter.product())
+        Self { data: iter.product() }
     }
 }
 impl<T: Sum<A>, A> Sum<A> for NoCopy<T> {
     #[track_caller]
     fn sum<I: Iterator<Item = A>>(iter: I) -> Self {
-        Self(iter.sum())
+        Self { data: iter.sum() }
     }
 }
 impl<T: Extend<A>, A> Extend<A> for NoCopy<T> {
     #[track_caller]
     fn extend<T1: IntoIterator<Item = A>>(&mut self, iter: T1) {
-        self.0.extend(iter);
+        self.data.extend(iter);
     }
 }
 
@@ -266,7 +260,7 @@ macro_rules! impl_fmts {
         impl<T: ?Sized + fmt::$trait> fmt::$trait for NoCopy<T> {
             #[track_caller]
             fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                self.0.fmt(f)
+                self.data.fmt(f)
             }
         }
     };
