@@ -1,4 +1,4 @@
-A simple packer, but no implement copy
+A simple wrapper, for no implement [`Copy`]
 
 This crate originates from the behavior of non move closures when capturing Copy types
 
